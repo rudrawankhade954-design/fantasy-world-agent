@@ -1,0 +1,127 @@
+{
+  "name": "Fantasy World",
+  "website": "https://fantasyworld.co.in",
+  "website_status": "Official website reviewed for this demo build. No live prices, availability, or booking confirmation are available through this demo; confirm details directly with Fantasy World.",
+  "facts": [
+    {
+      "key": "identity",
+      "value": "Fantasy World is a travel agent based in Mumbai, Maharashtra, India, established in 2019.",
+      "confidence": "verified_on_official_website",
+      "note": "Stated on the website About Us section.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "Business details should be confirmed directly for the latest information."
+    },
+    {
+      "key": "location",
+      "value": "C-02/1, Eastern Business District, LBS Road, Bhandup West, Mumbai, Maharashtra 400078, India.",
+      "confidence": "verified_on_official_website",
+      "note": "Address shown on the website Contact Us section; also provided by the user for this demo build.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "Confirm current address details before visiting."
+    },
+    {
+      "key": "phone",
+      "value": "+91 8291218468",
+      "confidence": "verified_on_official_website",
+      "note": "Primary phone number shown on the website Contact Us section.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "This prototype cannot place calls."
+    },
+    {
+      "key": "whatsapp",
+      "value": "https://wa.me/918291218468",
+      "confidence": "verified_on_official_website",
+      "note": "WhatsApp message link shown on the website.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "This prototype is not connected to WhatsApp and cannot send messages."
+    },
+    {
+      "key": "hours",
+      "value": "Monday to Friday 10:30 am to 6:00 pm; Saturday 10:30 am to 3:00 pm; Sunday closed.",
+      "confidence": "verified_on_official_website",
+      "note": "Opening hours shown on the website Contact Us section.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "Confirm current hours before visiting or calling."
+    },
+    {
+      "key": "services",
+      "value": "Personalized escorted tours and tailored travel packages for domestic and international destinations.",
+      "confidence": "verified_on_official_website",
+      "note": "Service description from the website About Us / hero sections.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "Exact inclusions, availability, and prices must be confirmed directly with Fantasy World."
+    },
+    {
+      "key": "destinations",
+      "value": "Website lists international destinations including Vietnam, Thailand, Singapore, Bali, Hong Kong, Nepal, Bhutan, Maldives, Sri Lanka, Baku, Malaysia, Egypt, Oman, Turkey, Dubai, Finland, Uzbekistan, Philippines, Armenia, Tanzania, Qatar, Russia, Mauritius, South Africa, Georgia, Jordan, Almaty and Sharjah; and domestic destinations including Karnataka, Sikkim, Odisha, Goa, Himachal, Kashmir, Rajasthan, Kerala, Varanasi/Prayag/Ayodhya, Pondicherry, Assam & Meghalaya, Golden Triangle, Tamil Nadu, Central India, Andaman, Amritsar, Ladakh, Lakshadweep, South India, and Agra/Mathura/Vrindavan.",
+      "confidence": "verified_on_official_website",
+      "note": "Destination menus shown on the website.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "Package availability, inclusions, and pricing for any destination must be confirmed directly with Fantasy World."
+    },
+    {
+      "key": "booking",
+      "value": "The website offers a 'Message us on WhatsApp' option and a 'Pay Now' payment link.",
+      "confidence": "verified_on_official_website",
+      "note": "Booking/payment prompts shown on the website.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "This prototype cannot take payments or confirm bookings. Confirm payment and booking steps directly with Fantasy World before paying."
+    },
+    {
+      "key": "pricing",
+      "value": "No package prices are published on the reviewed website pages.",
+      "confidence": "verified_on_official_website",
+      "note": "No price list was visible on the reviewed homepage/destination menus.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "Pricing and availability must be confirmed directly with Fantasy World."
+    },
+    {
+      "key": "opening_hours",
+      "value": "Monday to Friday 10:30 am to 6:00 pm; Saturday 10:30 am to 3:00 pm; Sunday closed.",
+      "confidence": "verified_on_official_website",
+      "note": "Opening hours shown on the website Contact Us section.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "Confirm current hours before visiting or calling."
+    },
+    {
+      "key": "phone_alt",
+      "value": "+91 9324140782",
+      "confidence": "verified_on_official_website",
+      "note": "Second phone number shown on the website Contact Us section.",
+      "source_url": "https://fantasyworld.co.in/",
+      "source_date": "2026-12-11",
+      "safe_to_state": true,
+      "caveat": "This prototype cannot place calls."
+    }
+  ],
+  "unknown_topics": [
+    "exact package prices",
+    "live availability",
+    "visa services and fees",
+    "hotel and flight inclusions per package",
+    "cancellation or refund policy",
+    "payment terms",
+    "booking confirmation",
+    "human handoff"
+  ]
+}
