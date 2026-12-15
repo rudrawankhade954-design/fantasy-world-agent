@@ -25,12 +25,13 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 # Conversation memory is deliberately short-lived and bounded. The engine pulls
 # only the most recent messages, and the provider enforces a character ceiling
 # so a long session cannot turn into an oversized provider request.
-MAX_CONVERSATION_MESSAGES = 30
-MAX_CONVERSATION_CHARS = 12000
-MAX_SINGLE_MESSAGE_CHARS = 4000
-MAX_CONTEXT_CHARS = 2000
+MAX_CONVERSATION_MESSAGES = 16
+MAX_CONVERSATION_CHARS = 4000
+MAX_SINGLE_MESSAGE_CHARS = 1200
+MAX_CONTEXT_CHARS = 1200
 
-HttpPost = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
+HttpTransportResult = tuple[int, bytes] | tuple[int, bytes, dict[str, str]]
+HttpPost = Callable[[str, dict[str, str], bytes, float], HttpTransportResult]
 
 
 class ProviderError(Exception):
@@ -283,15 +284,15 @@ class MockAIProvider(AIProvider):
                 return (
                     f"Thanks, I've noted {summary} in this temporary demo session. "
                     "Fantasy World may be able to plan this trip, including "
-                    "flights, hotels, transfers and sightseeing. I can't confirm a "
-                    "price, departure, hotel or availability here; the team can check "
-                    f"current details and confirm them for you. {follow_up}"
+                    "flights, hotels, transfers and sightseeing. The team can check "
+                    "current prices, departures, hotels and availability and confirm "
+                    f"them for you. {follow_up}"
                 )
             return self._with_noted(
                 "Fantasy World plans domestic and international tours and tailored "
                 "travel packages. Could you share your destination, travel month and "
-                "number of travellers? I can't confirm a price or availability here; "
-                "the team can check current details and confirm them for you.",
+                "number of travellers? The team can check current prices and "
+                "availability and confirm them for you.",
                 context,
             )
 
@@ -623,7 +624,7 @@ class GroqAIProvider(AIProvider):
         model: str,
         base_url: str = GROQ_BASE_URL,
         timeout_seconds: float = 15.0,
-        max_attempts: int = 2,
+        max_attempts: int = 3,
         transport: HttpPost | None = None,
         sleep_func: Callable[[float], None] | None = None,
     ) -> None:
@@ -636,7 +637,7 @@ class GroqAIProvider(AIProvider):
         self.model = model.strip()
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = float(timeout_seconds)
-        self.max_attempts = max(1, min(3, int(max_attempts)))
+        self.max_attempts = max(1, min(4, int(max_attempts)))
         self._transport = transport or _default_http_post
         self._sleep = sleep_func or time.sleep
 
@@ -669,6 +670,9 @@ class GroqAIProvider(AIProvider):
                 "model": self.model,
                 "messages": provider_messages,
                 "temperature": 0,
+                # Reasoning tokens share the completion budget and count against
+                # the provider's per-minute token limit, so keep them small.
+                "reasoning_effort": "low",
                 # Reasoning tokens share this budget; too small a value cuts the
                 # visible answer off mid-sentence.
                 "max_tokens": 500,
@@ -683,8 +687,12 @@ class GroqAIProvider(AIProvider):
         url = self.base_url + "/chat/completions"
 
         for attempt in range(1, self.max_attempts + 1):
+            response_headers: dict[str, str] = {}
             try:
-                status, raw = self._transport(url, headers, body, self.timeout_seconds)
+                result = self._transport(url, headers, body, self.timeout_seconds)
+                status, raw = result[0], result[1]
+                if len(result) > 2:
+                    response_headers = dict(result[2])
             except TimeoutError:
                 if not self._retry(attempt):
                     raise ProviderTimeoutError()
@@ -699,7 +707,7 @@ class GroqAIProvider(AIProvider):
             if status == 404:
                 raise ModelNotFoundError()
             if status == 429:
-                if not self._retry(attempt):
+                if not self._retry(attempt, self._rate_limit_wait(response_headers)):
                     raise RateLimitError()
                 continue
             if status >= 500:
@@ -716,11 +724,36 @@ class GroqAIProvider(AIProvider):
 
         raise ProviderUnavailableError()
 
-    def _retry(self, attempt: int) -> bool:
+    def _retry(self, attempt: int, wait_seconds: float | None = None) -> bool:
         if attempt >= self.max_attempts:
             return False
-        self._sleep(0.4 * attempt)
+        if wait_seconds is not None and wait_seconds > self.RETRY_GIVE_UP_SECONDS:
+            # The quota resets hours away (for example the daily request cap).
+            # Waiting only delays an honest failure and burns another request.
+            return False
+        delay = self.RETRY_BASE_SECONDS * (2 ** (attempt - 1))
+        if wait_seconds is not None:
+            delay = max(delay, wait_seconds + 0.5)
+        self._sleep(min(self.RETRY_MAX_SECONDS, delay))
         return True
+
+    @classmethod
+    def _rate_limit_wait(cls, headers: dict[str, str] | None) -> float | None:
+        """Seconds until the exceeded quota resets, when the provider says so."""
+        if not headers:
+            return None
+        lowered = {str(key).lower(): str(value) for key, value in headers.items()}
+        for name in ("retry-after", "x-ratelimit-reset-tokens"):
+            seconds = _duration_seconds(lowered.get(name))
+            if seconds is not None:
+                return seconds
+        return _duration_seconds(lowered.get("x-ratelimit-reset-requests"))
+
+    # Retry policy: short per-minute quota waits are worth retrying because the
+    # window resets within seconds. Long waits (a daily cap) fail fast instead.
+    RETRY_BASE_SECONDS = 2.0
+    RETRY_MAX_SECONDS = 20.0
+    RETRY_GIVE_UP_SECONDS = 45.0
 
     @staticmethod
     def _extract_content(raw: bytes) -> str:
@@ -920,11 +953,18 @@ class GroqAIProvider(AIProvider):
             f"- Business name: {profile.name}",
             f"- Website status: {profile.website_status}",
         ]
+        seen_caveats: list[str] = []
         for fact in profile.facts:
             if not fact.safe_to_state:
                 continue
-            trusted.append(f"- {fact.key}: {fact.value} ({fact.confidence})")
-            if fact.caveat:
+            marker = (
+                ""
+                if fact.confidence == "verified_on_official_website"
+                else f" ({fact.confidence})"
+            )
+            trusted.append(f"- {fact.key}: {fact.value}{marker}")
+            if fact.caveat and fact.caveat not in seen_caveats:
+                seen_caveats.append(fact.caveat)
                 trusted.append(f"  Caveat: {fact.caveat}")
 
         trusted.append("")
@@ -932,15 +972,22 @@ class GroqAIProvider(AIProvider):
             "Indicative website offer listings (prices are per person unless stated,"
         )
         trusted.append("marked on the site, and subject to change):")
+        listing_caveats: list[str] = []
         for item in profile.packages:
             if not item.safe_to_state:
                 continue
-            trusted.append(
-                f"- {item.label}: {item.destination}, {item.duration}, {item.price} "
-                f"({item.confidence})"
+            marker = (
+                ""
+                if item.confidence == "verified_on_official_website"
+                else f" ({item.confidence})"
             )
-            if item.caveat:
-                trusted.append(f"  Caveat: {item.caveat}")
+            trusted.append(
+                f"- {item.label}: {item.destination}, {item.duration}, {item.price}{marker}"
+            )
+            if item.caveat and item.caveat not in listing_caveats:
+                listing_caveats.append(item.caveat)
+        for caveat in listing_caveats:
+            trusted.append(f"  Caveat (every listed offer): {caveat}")
         trusted.append(
             "When you mention any listed price, you must call it indicative or a "
             "website listing and say Fantasy World confirms the final "
@@ -1054,18 +1101,37 @@ class GroqAIProvider(AIProvider):
         return selected
 
 
+def _duration_seconds(value: str | None) -> float | None:
+    """Parse Groq retry headers such as '8.5s', '1m2s' or '87' into seconds."""
+    if not value:
+        return None
+    text = str(value).strip().lower()
+    try:
+        return max(0.0, float(text))
+    except ValueError:
+        pass
+    match = re.fullmatch(
+        r"(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?",
+        text,
+    )
+    if not match or not any(match.groups()):
+        return None
+    hours, minutes, seconds = (float(part or 0) for part in match.groups())
+    return hours * 3600 + minutes * 60 + seconds
+
+
 def _default_http_post(
     url: str, headers: dict[str, str], body: bytes, timeout: float
-) -> tuple[int, bytes]:
+) -> tuple[int, bytes, dict[str, str]]:
     request_headers = dict(headers)
     request_headers.setdefault("User-Agent", "TimPotterTravelAgent/1.0")
     request = urllib.request.Request(url, data=body, headers=request_headers, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return int(response.status), response.read()
+            return int(response.status), response.read(), dict(response.headers)
     except urllib.error.HTTPError as exc:
         # Do not read or echo the error body; it may contain sensitive details.
-        return int(exc.code), b""
+        return int(exc.code), b"", dict(exc.headers)
 
 
 def describe_provider(config: Settings | None = None) -> ProviderStatus:

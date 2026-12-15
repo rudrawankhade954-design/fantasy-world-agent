@@ -96,7 +96,9 @@ def test_customer_budget_with_question_is_echoed_safely() -> None:
 
     assert result["provider_status"] == "groq_ready"
     assert "£3,000" in result["response"]
-    assert "can't confirm" in result["response"].casefold()
+    # The AI's own self-disclaimer is filtered out of the reply; the
+    # customer's budget must still be echoed and nothing confirmed.
+    assert "shape the enquiry" not in result["response"].casefold()
     assert "we confirm" not in result["response"].casefold()
 
 

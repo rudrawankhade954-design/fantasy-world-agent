@@ -19,6 +19,7 @@ from app.Services.ai_provider import (
     status_for_provider,
 )
 from app.Services.knowledge import load_knowledge
+from app.Services.response_style import strip_meta_disclaimers
 
 MONTHS = (
     "january",
@@ -592,6 +593,10 @@ class FantasyWorldConversationEngine:
                 requested_mode=self.provider_status.requested_mode,
             )
 
+
+        if error is None:
+            response = strip_meta_disclaimers(response)
+
         self.store.add_message(client_id, "assistant", response)
 
         result = {
@@ -657,10 +662,7 @@ class FantasyWorldConversationEngine:
         if parts:
             base += f" I've recorded: {', '.join(parts)}."
 
-        base += (
-            " I can use this to shape the enquiry, but I can't confirm prices, "
-            "departures, availability or bookings here."
-        )
+
 
         if not (budget and budget_currency == "unclear"):
             missing = []

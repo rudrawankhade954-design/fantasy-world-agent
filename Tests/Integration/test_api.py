@@ -50,7 +50,7 @@ def test_post_send_and_history() -> None:
         json={"client_id": client_id, "message": "Maldives trip in March for 2 adults"},
     )
     assert sent.status_code == 200
-    assert "can't confirm" in sent.json()["response"].casefold()
+    assert "confirm them for you" in sent.json()["response"].casefold()
 
     history = client.get(f"/chat/history/{client_id}").json()
     roles = [message["role"] for message in history["messages"]]

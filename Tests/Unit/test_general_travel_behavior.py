@@ -125,7 +125,7 @@ def test_maldives_price_question_invents_nothing() -> None:
     assert "£" not in response
     assert "$" not in response
     assert "price" in response.casefold()
-    assert "can't confirm" in response.casefold()
+    assert "confirm them for you" in response.casefold()
     assert "available at" not in response.casefold()
 
 
@@ -136,7 +136,7 @@ def test_appointment_request_is_not_a_booking_claim() -> None:
     response = result["response"]
 
     assert result["intent"] == "appointments"
-    assert "can't book an appointment" in response.casefold()
+    assert "does not list appointment booking" in response.casefold()
     assert "+91 8291218468" in response
 
 
@@ -145,7 +145,7 @@ def test_insurance_question_does_not_invent_a_policy() -> None:
 
     assert result["intent"] == "insurance"
     assert "don't have verified information" in result["response"].casefold()
-    assert "can't confirm a policy" in result["response"].casefold()
+    assert "confirm directly with fantasy world" in result["response"].casefold()
 
 
 def test_cruise_request_mentions_the_cruise_not_another_service() -> None:
